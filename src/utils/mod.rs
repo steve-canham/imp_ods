@@ -27,14 +27,18 @@ pub fn capitalise_field(text: &str) -> String {
        arg_text = repair_brackets(&arg_text);
    }
   
-   // Put field in lower case and remove hyphens from some names.
+   // Put field in lower case.
 
    let mut lower = arg_text.to_lowercase();
+
+   // Remove hyphens from some names.
    
    if lower.contains('-') {
        lower = lower.replace("-by-the-", " by the ");
        lower = lower.replace("-on-the-", " on the ");
+       lower = lower.replace("-next-the-", " next the ");
        lower = lower.replace("-en-le-", " en le ");
+       lower = lower.replace("-de-la-", " de la ");
        lower = lower.replace("-by-", " by ");
        lower = lower.replace("-in-", " in ");      
        lower = lower.replace("-on-", " on ");
@@ -95,30 +99,77 @@ pub fn capitalise_field(text: &str) -> String {
     // Hyphens are replaced by spaces
     
     if new_text.contains('(') {
-       
-       let re = Regex::new(r"\((?<content>[^)]+)\)").unwrap();
-       new_text = re.replace_all(&new_text, |caps: &Captures| {
+
+       static RE_LB: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\((?<content>[^)]+)\)").unwrap());
+       new_text = RE_LB.replace_all(&new_text, |caps: &Captures| {
             format!("({})", capitalise_field(&caps["content"].replace("-", " ")))
         }).to_string();
     }
 
-    // Some odd corrections still required
+    // Input text now capitalised, with appropriate exclusions for some words
+    // Some odd hyphenations. slashes, word combinations still need to be repaired
+    
+    if new_text.contains('-') {
 
+        new_text = new_text.replace(" - Y - ", "-y-");
+        new_text = new_text.replace(" - Yr - ", "-yr-");
+        new_text = new_text.replace(" - by - ", " by ");
+        new_text = new_text.replace("Sub - ICB", "SubICB");
+        new_text = new_text.replace("X - Lab", "X-Lab");
+        new_text = new_text.replace("de - Havil", "De Havil");
+        new_text = new_text.replace("I - Access", "I-Access");
+        new_text = new_text.replace("Forget - ME - NOT", "Forget-me-not");
+        
+        new_text = new_text.replace(" - A ", "-A ");
+        new_text = new_text.replace(" - B ", "-B ");
+        if new_text.ends_with(" - A") {new_text = new_text.replace(" - A", "-A");}
+        if new_text.ends_with(" - B") {new_text = new_text.replace(" - B", "-B");}
+        
+        new_text = new_text.replace(" - AMH ", " AMH ");
+        new_text = new_text.replace(" - CAMHS ", " CAMHS ");
+        new_text = new_text.replace(" - CA ", " CA ");
+        if new_text.ends_with(" - AMH") {new_text = new_text.replace(" - AMH", "-AMH");}
+        if new_text.ends_with(" - CAMHS") {new_text = new_text.replace(" - CAMHS", "-CAMHS");}
+        if new_text.ends_with(" - CA") {new_text = new_text.replace(" - CA", "-CA");}
+    }
+
+    if new_text.contains('/') {
+        new_text = new_text.replace("O / P", "O/P");
+        new_text = new_text.replace("P / C", "P/C");
+        new_text = new_text.replace("C / O ", "c/o ");
+        new_text = new_text.replace(" H / C", " Health Centre");
+    }
+        
     new_text = new_text.replace(" The ", " the ");
+    new_text = new_text.replace(" L D ", " LD ");
     new_text = new_text.replace(" ST,", " Street,");
-    new_text = new_text.replace(" - Y - ", "-y-");
-    new_text = new_text.replace(" - Yr- ", "-yr-");
     new_text = new_text.replace(" Y ", " y ");
     new_text = new_text.replace("A & E ", "A&E ");
-    new_text = new_text.replace("O / P", "O/P");
-    new_text = new_text.replace("P / C", "P/C");
-    new_text = new_text.replace("C / O", "c/o");
+    new_text = new_text.replace("H M P ", "HMP ");
+    new_text = new_text.replace("H M Prison ", "HMP ");
+    new_text = new_text.replace(" C S U ", " CSU ");
     new_text = new_text.replace("Tri - Serv", "TriServ");
     new_text = new_text.replace("Tri Serv", "TriServ");
     new_text = new_text.replace("O Cliff", "O’Cliff");
 
-    new_text
+    // If new text contains only singleton capital letters and spaces remove any spaces
+
+    static RE_AZSP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([A-Z]{1} )+([A-Z]{1})$").unwrap());
+    if RE_AZSP.is_match(&new_text) {
+        new_text = new_text.replace(" ", "");
+    }
+
+    // Ensure first letter of field is always capitalised
     
+    let mut c = new_text.chars();
+    new_text = match c.next() {     
+        None => String::new(),
+        Some(f) => f.to_uppercase().collect::<String>() + c.as_str(),
+    };
+
+    new_text = new_text.replace("'","’");   // Some apostrophe's introduced (for now)
+
+    new_text
 }
 
 
@@ -207,6 +258,8 @@ fn repair_brackets(text: &str) -> String {
 
 fn repair_hyphens(text: &str) -> String {
 
+    // input and output text all in lower case (words yet to be capitalised)
+
     static RE_H1: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\S-").unwrap());
     static RE_H2: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"-\S").unwrap());
     static RE_HN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?<numhyph>[0-9] - [0-9])").unwrap());
@@ -226,20 +279,14 @@ fn repair_hyphens(text: &str) -> String {
 
     // but some are extraneous matches and the spacing needs to be removed again
 
-    new_text = new_text.replace(" - a ", "-A ");
-    new_text = new_text.replace(" - b ", "-B ");
-    if new_text.ends_with(" - a") {new_text = new_text.replace(" - a", "-A");}
-    if new_text.ends_with(" - b") {new_text = new_text.replace(" - b", "-B");}
-
-    new_text = new_text.replace(" - amh", "AMH");
-    new_text = new_text.replace(" - camhs", "CAMHS");
-    new_text = new_text.replace(" - ca", " CA");
-
-    new_text = new_text.replace("Walk - in", "Walk-in");
-    new_text = new_text.replace("CO - OP", "Co-op");
-    new_text = new_text.replace("Mon - Ami", "Mon Ami");
+    new_text = new_text.replace("in - patient", "inpatient");
+    new_text = new_text.replace("out - patient", "outpatient");
+    new_text = new_text.replace("walk - in", "walk-in");
+    new_text = new_text.replace("co - op", "co-op");
+    new_text = new_text.replace("mon - ami", "mon ami");
     new_text = new_text.replace("non - ", "non-");
     new_text = new_text.replace("pre - ", "pre-");
+    new_text = new_text.replace("peri - ", "peri-");
 
     // hyphens between numbers should be closed up again...
 
@@ -252,6 +299,8 @@ fn repair_hyphens(text: &str) -> String {
 
 fn repair_slashes(text: &str) -> String {
 
+    // input text all in lowser case
+    
     static RE_S1: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\S/").unwrap());
     static RE_S2: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"/\S").unwrap());
     static RE_SN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?<numhyph>[0-9] / [0-9])").unwrap());
