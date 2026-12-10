@@ -71,7 +71,7 @@ impl LinkedNIGPVecs{
                         join_parent_date, left_parent_date) 
             SELECT * FROM UNNEST($1::text[], $2::text[], $3::text[], $4::date[], $5::date[]);"#;
 
-        sqlx::query(&sql)
+        sqlx::query(sql)
         .bind(&self.codes).bind(&self.parent_orgs).bind(&self.parent_org_types)
         .bind(&self.join_parent_dates).bind(&self.left_parent_dates)
         .execute(pool).await

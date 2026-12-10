@@ -110,7 +110,7 @@ impl PCNPartnerVecs{
             SELECT * FROM UNNEST($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], 
                       $6::text[], $7::text[], $8::text[], $9::date[], $10::date[], $11::bool[]);"#;
 
-        sqlx::query(&sql)
+        sqlx::query(sql)
         .bind(&self.codes).bind(&self.names)
         .bind(&self.parent_subicb_locs).bind(&self.parent_subicb_names)
         .bind(&self.pcn_codes).bind(&self.pcn_names)

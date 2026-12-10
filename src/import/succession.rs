@@ -69,7 +69,7 @@ impl SuccVecs{
                       effective_date, succession_indicator) 
                 SELECT * FROM UNNEST($1::text[], $2::text[], $3::text[], $4::date[], $5::text[]);"#;
 
-        sqlx::query(&sql)
+        sqlx::query(sql)
         .bind(&self.codes).bind(&self.succ_ods_codes).bind(&self.succ_reason_codes)
         .bind(&self.effective_dates).bind(&self.succession_indicators)
         .execute(pool).await

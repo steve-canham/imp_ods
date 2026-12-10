@@ -120,7 +120,7 @@ impl HospiceVecs{
             SELECT * FROM UNNEST($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], 
                 $6::text[], $7::text[], $8::date[], $9::date[], $10::text[]);"#;
 
-        sqlx::query(&sql)
+        sqlx::query(sql)
         .bind(&self.codes).bind(&self.names).bind(&self.groupings).bind(&self.health_geogs)
         .bind(&self.cities).bind(&self.postcodes).bind(&self.postal_adds)
         .bind(&self.open_dates).bind(&self.close_dates).bind(&self.subtype_codes)

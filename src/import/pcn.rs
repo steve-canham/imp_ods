@@ -99,7 +99,7 @@ impl PCNVecs{
                       SELECT * FROM UNNEST($1::text[], $2::text[], $3::text[], $4::text[], 
                                $5::date[], $6::date[], $7::text[], $8::text[], $9::text[]);"#;
 
-        sqlx::query(&sql)
+        sqlx::query(sql)
         .bind(&self.codes).bind(&self.names).bind(&self.subicb_locs).bind(&self.subicb_names)
         .bind(&self.open_dates).bind(&self.close_dates)
         .bind(&self.cities).bind(&self.postcodes).bind(&self.postal_adds)
